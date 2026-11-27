@@ -21,3 +21,4 @@ Created `JOURNAL.md`, `docs/PLAN.md`, `docs/DOCS.md`, `AGENTS.md`, `harness/`.
 Tasks 1 through 5 complete.
 
 Adapter verified with `python3 -c "import harness"`.
+2026-11-27 — desktop sync: local work pushed to remote; tip verified against remote ref
