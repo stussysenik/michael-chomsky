@@ -7,7 +7,7 @@
 ## Tasks
 
 - [x] 2026-11-27 — Create `JOURNAL.md`
-- [ ] 2026-11-27 — Create `docs/PLAN.md`
-- [ ] 2026-11-27 — Create `docs/DOCS.md`
-- [ ] 2026-11-27 — Create `AGENTS.md`
-- [ ] 2026-11-27 — Create `harness/` adapter
+- [x] 2026-11-27 — Create `docs/PLAN.md`
+- [x] 2026-11-27 — Create `docs/DOCS.md`
+- [x] 2026-11-27 — Create `AGENTS.md`
+- [x] 2026-11-27 — Create `harness/` adapter
