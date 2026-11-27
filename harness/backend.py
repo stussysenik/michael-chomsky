@@ -1,0 +1,9 @@
+from typing import Any, Protocol
+
+
+class LoopEngine(Protocol):
+    def run(self, payload: dict[str, Any]) -> dict[str, Any]: ...
+
+    def snapshot(self) -> dict[str, Any]: ...
+
+    def restore(self, state: dict[str, Any]) -> None: ...
