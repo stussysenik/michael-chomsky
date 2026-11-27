@@ -22,3 +22,10 @@ Tasks 1 through 5 complete.
 
 Adapter verified with `python3 -c "import harness"`.
 2026-11-27 — desktop sync: local work pushed to remote; tip verified against remote ref
+
+## 2026-11-27 — expertise research
+
+Created `docs/research/2026-11-27-mistral-tml-expertise.md`
+Question was which of looped MLX architecture or eval harness earns a credible Mistral/TML proof of work
+Primary sources only: official lab pages, arXiv, official repos and docs
+Recommendation recorded there: harness first, looped model as one controlled case study
