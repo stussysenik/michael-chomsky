@@ -1,0 +1,3 @@
+This started as michael chomsky posting about qwen 3.5 and jev... tweet...
+
+100 million engagement can change anything

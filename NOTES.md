@@ -1,0 +1,4 @@
+- harness
+- whatever the new architecture is like loop architecture
+- whatever at the frontier of models
+- whatever at the frontier of inference engineering
