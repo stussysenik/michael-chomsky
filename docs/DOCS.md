@@ -16,5 +16,6 @@
 - [x] 2026-11-30 — Pin config, backend contract, loop, grader and provenance in `harness/`
 - [x] 2026-11-30 — Add `init`, `recipe`, `run`, `report`, `probe`, `selftest` commands
 - [x] 2026-11-30 — Write `docs/REMOTE.md` connection runbook
+- [x] 2026-11-30 — Add teacher-trace to student-SFT path with train/eval split guard
 - [ ] 2026-11-30 — Owner runs `tailscale up` and confirms `probe --profile mts` is reachable
 - [ ] 2026-11-30 — Owner supplies a frozen slice, decontamination statement and served model id

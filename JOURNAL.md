@@ -45,3 +45,11 @@ TDD found and fixed one real defect: relative slice paths resolved against the s
 Verified with `python3 -m harness selftest` (30 tests pass), a full init → run → report CLI chain, and a baseline/variant diff that showed 1 vs 4 recorded passes.
 
 Connection state recorded in `docs/REMOTE.md`: tailnet stopped, HF paused, Longcat key rejected. Owner-side inputs remain before a real score exists.
+
+## 2026-11-30 — distillation path
+
+Added `harness/distill.py` and the `distill` command: teacher traces from a train slice, a `FINAL:` marker split, and an `sft.jsonl` that keeps only traces grading correct against that train slice.
+
+Encoded the contamination rule in the config: `slice.kind` is `train` or `eval`, default `eval`. `distill` refuses an eval slice; `run` marks a train slice `publishable: False`. A teacher trace can no longer silently leak into the frozen eval score.
+
+`recipe --kind train` writes the teacher config. Verified with `python3 -m harness selftest` (37 tests pass) and a CLI chain that produced two SFT rows from a smoke teacher slice.

@@ -27,6 +27,16 @@ Date: 2026-11-30
    `python3 -m harness report --run harness/runs/<date>/runs/<slice>-variant`
 8. Publish only when `publishable: True`; attach `METHOD.md` and raw `samples.jsonl`
 
+## Student SFT path (separate slice)
+
+- Use a train slice for teacher traces and a different frozen eval slice for scoring
+- `recipe` writes a train config with `--kind train`; `distill` refuses an eval slice with `ValueError`, and `run` marks a train slice `publishable: False`
+- Generate teacher traces:
+  `python3 -m harness distill --config harness/runs/<date>/train/baseline.json --out harness/runs/<date>/distill`
+- `sft.jsonl` keeps only traces whose `FINAL:` answer grades correct against the train slice; `traces.jsonl` keeps every raw trace, including dropped ones
+- Train the student with `mlx_lm.lora` on `sft.jsonl`; read the installed version's `LORA.md` for its exact flags before running
+- Evaluate the student adapter on the frozen eval slice with `run --config`, holding seed and grade mode fixed against the baseline
+
 ## SSH path (box instead of gateway)
 
 - No SSH host, user, or key is configured in this repo; the owner supplies the destination
