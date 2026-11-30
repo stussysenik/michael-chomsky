@@ -53,3 +53,9 @@ Added `harness/distill.py` and the `distill` command: teacher traces from a trai
 Encoded the contamination rule in the config: `slice.kind` is `train` or `eval`, default `eval`. `distill` refuses an eval slice; `run` marks a train slice `publishable: False`. A teacher trace can no longer silently leak into the frozen eval score.
 
 `recipe --kind train` writes the teacher config. Verified with `python3 -m harness selftest` (37 tests pass) and a CLI chain that produced two SFT rows from a smoke teacher slice.
+
+## 2026-11-30 — remote push
+
+Owner authorized `git push` this turn. Pushed `feat/qwen-loop-harness` to `origin`: `fd6f234..94f77cd`, four commits.
+
+Read back with `git ls-remote origin refs/heads/feat/qwen-loop-harness` — remote tip `94f77cd39d55b542f54bf0b118ca97f797945cb5` matches local HEAD, `git rev-list --left-right --count` reports `0 0`. No PR opened; that stays a separate owner gate.
