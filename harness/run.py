@@ -32,6 +32,8 @@ def _blockers(config: RunConfig, engine: LoopEngine, score: dict[str, Any]) -> l
         found.append("smoke backend: scores are plumbing checks, not model results")
     if not config.slice.decontamination.strip():
         found.append("slice.decontamination is empty")
+    if config.slice.kind == "train":
+        found.append("training slice used as eval")
     if score["n"] < 1:
         found.append("slice has no cases")
     return found

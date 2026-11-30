@@ -14,7 +14,8 @@ from pathlib import Path
 from typing import Any
 
 from .backend import PROFILE_ENV
-from .config import BACKENDS, GRADES, PROFILES, Loop, RunConfig, Slice
+from .config import BACKENDS, GRADES, PROFILES, SLICE_KINDS, Loop, RunConfig, Slice
+from .distill import distill
 from .run import run as run_experiment
 
 SMOKE_ROWS = (
@@ -57,6 +58,7 @@ def cmd_recipe(args: argparse.Namespace) -> int:
             path=args.slice,
             name=args.name,
             decontamination=args.decontamination,
+            kind=args.kind,
         ),
         loop=Loop(passes=1, stop_when_unchanged=False),
     )
@@ -102,6 +104,25 @@ def cmd_probe(args: argparse.Namespace) -> int:
             print(f"{label} -> HTTP {exc.code}")
         except Exception as exc:  # noqa: BLE001 - probe must never crash
             print(f"{label} -> unreachable ({type(exc).__name__})")
+    return 0
+
+
+def cmd_distill(args: argparse.Namespace) -> int:
+    try:
+        config = RunConfig.load(args.config)
+    except (ValueError, OSError) as exc:
+        print(f"config error: {exc}", file=sys.stderr)
+        return 2
+    out = args.out or Path(args.config).parent / "distill"
+    try:
+        report = distill(config, out)
+    except Exception as exc:  # noqa: BLE001 - CLI reports backend failure
+        print(f"distill failed: {exc}", file=sys.stderr)
+        return 1
+    print(f"teacher: {config.model} ({report['backend']})")
+    print(f"kept: {report['kept']}/{report['n']}")
+    print(f"traces: {out / 'traces.jsonl'}")
+    print(f"sft: {out / 'sft.jsonl'}")
     return 0
 
 
@@ -171,6 +192,7 @@ def main(argv: list[str] | None = None) -> int:
     recipe.add_argument("--model", required=True)
     recipe.add_argument("--slice", required=True)
     recipe.add_argument("--decontamination", required=True)
+    recipe.add_argument("--kind", choices=SLICE_KINDS, default="eval")
     recipe.add_argument("--backend", choices=BACKENDS, default="remote")
     recipe.add_argument("--profile", choices=PROFILES, default="mts")
     recipe.add_argument("--dtype", default="bf16")
@@ -188,6 +210,13 @@ def main(argv: list[str] | None = None) -> int:
     run_cmd.add_argument("--config", required=True)
     run_cmd.add_argument("--out")
     run_cmd.set_defaults(func=cmd_run)
+
+    distill_cmd = commands.add_parser(
+        "distill", help="generate teacher traces and student SFT data"
+    )
+    distill_cmd.add_argument("--config", required=True)
+    distill_cmd.add_argument("--out")
+    distill_cmd.set_defaults(func=cmd_distill)
 
     report = commands.add_parser("report", help="print a saved run")
     report.add_argument("--run", required=True)

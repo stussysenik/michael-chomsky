@@ -12,6 +12,7 @@ from typing import Any
 BACKENDS = ("smoke", "mlx", "remote")
 PROFILES = ("mts", "hf", "longcat", "custom")
 GRADES = ("exact", "last_number")
+SLICE_KINDS = ("train", "eval")
 
 
 def _checked(cls: type, payload: dict[str, Any]) -> dict[str, Any]:
@@ -28,8 +29,11 @@ class Slice:
     name: str
     limit: int | None = None
     decontamination: str = ""
+    kind: str = "eval"
 
     def __post_init__(self) -> None:
+        if self.kind not in SLICE_KINDS:
+            raise ValueError(f"slice.kind must be one of {SLICE_KINDS}")
         if not self.path:
             raise ValueError("slice.path is required")
         if not self.name:

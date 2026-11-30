@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 from harness.backend import BackendError, RemoteEngine, SmokeEngine, resolve_endpoint
+from harness.distill import distill, split_trace, teacher_prompt
 from harness.config import Loop, RunConfig, Slice
 from harness.eval import grade, last_number, load_slice, normalize, summarize
 from harness.loop import run_case
@@ -219,6 +220,70 @@ class EvalTests(unittest.TestCase):
         self.assertEqual(summary["mean_seconds"], 0.2)
 
 
+class DistillTests(unittest.TestCase):
+    def test_teacher_prompt_asks_for_reasoning_and_marker(self):
+        prompt = teacher_prompt("Compute 2 plus 2")
+        self.assertIn("Compute 2 plus 2", prompt)
+        self.assertIn("FINAL:", prompt)
+
+    def test_split_trace_separates_reasoning_from_final(self):
+        reasoning, final = split_trace("First add, then check.\nFINAL: 4")
+        self.assertEqual(reasoning, "First add, then check.")
+        self.assertEqual(final, "4")
+
+    def test_split_trace_without_marker_treats_all_text_as_final(self):
+        reasoning, final = split_trace("4")
+        self.assertEqual(reasoning, "")
+        self.assertEqual(final, "4")
+
+    def test_distill_refuses_eval_slice(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            slice_path = root / "slice.jsonl"
+            slice_path.write_text(
+                json.dumps({"id": "1", "prompt": "x alpha", "answer": "alpha"}) + "\n"
+            )
+            config = RunConfig(
+                run_id="teacher",
+                slice=Slice(path=str(slice_path), name="held-out", decontamination="clean"),
+            )
+            with self.assertRaisesRegex(ValueError, "train slice"):
+                distill(config, root / "out", engine=SmokeEngine())
+
+    def test_distill_keeps_only_correct_teacher_traces(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            slice_path = root / "slice.jsonl"
+            rows = [
+                {"id": "1", "prompt": "Return token alpha", "answer": "alpha"},
+                {"id": "2", "prompt": "Return token beta", "answer": "WRONG"},
+            ]
+            slice_path.write_text("\n".join(json.dumps(row) for row in rows) + "\n")
+            config = RunConfig(
+                run_id="teacher",
+                slice=Slice(
+                    path=str(slice_path),
+                    name="demo",
+                    kind="train",
+                    decontamination="clean",
+                ),
+            )
+            report = distill(config, root / "out", engine=SmokeEngine())
+            traces = [
+                json.loads(line)
+                for line in (root / "out" / "traces.jsonl").read_text().splitlines()
+            ]
+            sft = [
+                json.loads(line)
+                for line in (root / "out" / "sft.jsonl").read_text().splitlines()
+            ]
+            self.assertEqual(report["kept"], 1)
+            self.assertEqual(report["dropped"], 1)
+            self.assertEqual(len(traces), 2)
+            self.assertEqual(len(sft), 1)
+            self.assertEqual(sft[0]["completion"], "alpha")
+
+
 class RunTests(unittest.TestCase):
     def _slice(self, directory):
         path = Path(directory) / "slice.jsonl"
@@ -255,6 +320,22 @@ class RunTests(unittest.TestCase):
             config = RunConfig(run_id="demo", slice=Slice(path=str(slice_path), name="demo"))
             report = run_experiment(config, Path(directory) / "out")
             self.assertTrue(any("decontamination" in b for b in report["blockers"]))
+
+    def test_training_slice_cannot_be_published_as_eval(self):
+        with tempfile.TemporaryDirectory() as directory:
+            slice_path = self._slice(directory)
+            config = RunConfig(
+                run_id="demo",
+                slice=Slice(
+                    path=str(slice_path),
+                    name="train",
+                    kind="train",
+                    decontamination="clean",
+                ),
+            )
+            report = run_experiment(config, Path(directory) / "out")
+            self.assertFalse(report["publishable"])
+            self.assertTrue(any("training slice" in b for b in report["blockers"]))
 
     def test_fingerprint_is_recorded_in_provenance(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -329,6 +410,8 @@ class CliTests(unittest.TestCase):
                     str(slice_path),
                     "--decontamination",
                     "frozen held-out slice",
+                    "--kind",
+                    "train",
                 ],
                 capture_output=True,
                 text=True,
@@ -342,6 +425,38 @@ class CliTests(unittest.TestCase):
             self.assertEqual(baseline.seed, variant.seed)
             self.assertEqual(baseline.model, variant.model)
             self.assertEqual(baseline.slice.decontamination, variant.slice.decontamination)
+            self.assertEqual(baseline.slice.kind, "train")
+
+    def test_distill_command_writes_sft_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            slice_path = root / "slice.jsonl"
+            slice_path.write_text(
+                json.dumps({"id": "1", "prompt": "Return token alpha", "answer": "alpha"})
+                + "\n"
+            )
+            config = RunConfig(
+                run_id="teacher",
+                backend="smoke",
+                slice=Slice(path=str(slice_path), name="demo", kind="train"),
+            )
+            config.save(root / "teacher.json")
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "harness",
+                    "distill",
+                    "--config",
+                    str(root / "teacher.json"),
+                ],
+                capture_output=True,
+                text=True,
+                cwd=Path(__file__).resolve().parent.parent,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue((root / "distill" / "sft.jsonl").exists())
+            self.assertIn("kept: 1/1", result.stdout)
 
     def test_probe_offline_reports_profiles_without_network(self):
         result = subprocess.run(
