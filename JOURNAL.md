@@ -29,3 +29,19 @@ Created `docs/research/2026-11-27-mistral-tml-expertise.md`
 Question was which of looped MLX architecture or eval harness earns a credible Mistral/TML proof of work
 Primary sources only: official lab pages, arXiv, official repos and docs
 Recommendation recorded there: harness first, looped model as one controlled case study
+
+## 2026-11-30
+
+Owner asked for all code written tonight so tomorrow is connect-only.
+
+Built the loop harness as stdlib-only Python: pinned `RunConfig` with fingerprint, backend contract with smoke, remote OpenAI-compatible and lazy MLX engines, a backend-agnostic pass loop, a JSONL slice loader with exact and last-number graders, and artifact writes (`run.json`, `samples.jsonl`, `METHOD.md`).
+
+`publishable` stays false on the smoke backend or an empty decontamination statement, so a plumbing check can never be read as a model result.
+
+Added the distilled method as an executable recipe: matched baseline (1 pass) and variant (4 passes) configs that differ only in `loop.passes`, plus a `docs/REMOTE.md` runbook.
+
+TDD found and fixed one real defect: relative slice paths resolved against the shell CWD instead of the config directory. Regression test: `harness/test_harness.py::CliTests::test_run_resolves_slice_path_relative_to_config`.
+
+Verified with `python3 -m harness selftest` (30 tests pass), a full init → run → report CLI chain, and a baseline/variant diff that showed 1 vs 4 recorded passes.
+
+Connection state recorded in `docs/REMOTE.md`: tailnet stopped, HF paused, Longcat key rejected. Owner-side inputs remain before a real score exists.
